@@ -1,0 +1,5 @@
+int("http://localhost:8050")
+    print("=" * 50)
+    get_library()
+    ctc.register_crystal_toolkit(app=app, layout=app.layout)
+    app.run(debug=True, port=8050)

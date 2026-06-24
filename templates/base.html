@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atomic Structure Viewer</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- NGL Viewer - local copy -->
+    <script src="/static/ngl.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <div class="nav-bar">
+        <h1>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:6px;"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03 2.4-7.08 2.4-7.08s-5.05.36-7.08 2.4a7.32 7.32 0 0 0 0 10.36 7.32 7.32 0 0 0 10.36 0Z"/><path d="M3.8 3.8c-2.04 2.03-2.4 7.08-2.4 7.08s5.05-.36 7.08-2.4a7.32 7.32 0 0 0 0-10.36 7.32 7.32 0 0 0-10.36 0Z"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+            Atomic Structure Viewer
+        </h1>
+        <div class="nav-tabs">
+            <div class="nav-tab active" data-page="analyze" onclick="App.switchPage('analyze')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span data-i18n="tab_analyze">解析结构</span>
+            </div>
+            <div class="nav-tab" data-page="generate" onclick="App.switchPage('generate')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                <span data-i18n="tab_generate">生成结构</span>
+            </div>
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:1rem;">
+            <span id="library-status" style="font-size:0.75rem;color:#64748b;"></span>
+            <button id="lang-toggle-btn" onclick="App.toggleLang()" style="cursor:pointer;font-size:0.75rem;color:#64748b;background:none;border:1px solid #e2e8f0;border-radius:4px;padding:2px 8px;">EN</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ===== Page: Analyze Structure ===== -->
+    <div class="main-content page active" id="page-analyze">
+        <!-- Left Panel -->
+        <div class="panel-left">
+            <!-- Upload Section -->
+            <div class="section">
+                <div class="section-title" data-i18n="upload_label">上传结构文件</div>
+                <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+                    <input type="file" id="file-input" accept=".cif,.mcif,.poscar,.vasp">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 0.5rem;"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
+                    <div style="color:#64748b;font-size:0.85rem;" data-i18n="upload_hint">拖放 CIF 文件到此处，或点击选择</div>
+                    <div style="color:#94a3b8;font-size:0.72rem;margin-top:0.25rem;" data-i18n="upload_formats">支持 .cif .poscar .vasp 格式</div>
+                </div>
+                <div id="upload-status" style="margin-top:0.5rem;font-size:0.8rem;color:#64748b;"></div>
+            </div>
+
+            <!-- Analysis Results (shown after analysis) -->
+            <div class="panel-content" id="analyze-results" style="display:none;">
+                <!-- Basic Info -->
+                <div class="section">
+                    <div class="section-title" data-i18n="basic_info">基本信息</div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="name_label">结构名称</div>
+                        <div class="result-value" id="res-name">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="classification_label">分类</div>
+                        <div class="result-value" id="res-classification">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="type_label">结构类型</div>
+                        <div class="result-value" id="res-structure-type">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="composition_label">化学式 / 原子数</div>
+                        <div class="result-value" id="res-composition">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="space_group">空间群</div>
+                        <div class="result-value" id="res-spacegroup">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="crystal_system">晶系</div>
+                        <div class="result-value" id="res-crystal-system">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="bonding_label">成键类型</div>
+                        <div class="result-value" id="res-bonding">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="shape_label">整体形状</div>
+                        <div class="result-value" id="res-shape">-</div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="section">
+                    <div class="section-title" data-i18n="description_label">描述</div>
+                    <div id="res-description" style="font-size:0.85rem;color:#334155;line-height:1.5;">-</div>
+                </div>
+
+                <!-- Key Features -->
+                <div class="section" id="features-section" style="display:none;">
+                    <div class="section-title" data-i18n="key_features">关键特征</div>
+                    <div id="res-features"></div>
+                </div>
+
+                <!-- Segmentation / Regions -->
+                <div class="section" id="regions-section" style="display:none;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="section-title"><span data-i18n="structure_split">结构拆分</span> (<span id="n-regions">0</span> <span data-i18n="region_count">个区域</span>)</div>
+                        <div style="display:flex;gap:0.5rem;">
+                            <button class="btn btn-secondary btn-sm" onclick="AnalyzePage.viewFullStructure()" data-i18n-title="view_all" title="查看完整结构">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 12.5-8.58 3.91a2 2 0 0 1-1.66 0L3 12.29"/><path d="m22 17.5-8.58 3.91a2 2 0 0 1-1.66 0L3 17.29"/></svg>
+                                <span data-i18n="view_all">全部</span>
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="AnalyzePage.downloadAllRegions()" data-i18n-title="download_all" title="下载所有区域">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                <span data-i18n="download_all">下载全部</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="region-list"></div>
+                </div>
+
+                <!-- Action buttons -->
+                <div class="section">
+                    <button class="btn btn-secondary btn-sm" onclick="AnalyzePage.downloadCIF()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        <span data-i18n="download_cif">下载完整结构 CIF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: 3D Viewer -->
+        <div class="panel-right">
+            <div id="viewport-analyze"></div>
+            <div class="viewer-controls">
+                <button class="viewer-btn active" id="btn-ball-stick"
+                    data-i18n-title="ball_stick" title="球棍模型"
+                    onclick="AnalyzePage.setRepresentation('ball+stick')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.1" cy="12.1" r="1"/><path d="M20.2 20.2c2.04-2.03.83-9.35.83-9.35S7.87 9.01 6.94 8.57c-.82-.39-3.74-3.37-3.74-3.37"/><circle cx="3.6" cy="3.8" r="1.3"/></svg>
+                </button>
+                <button class="viewer-btn" id="btn-spacefill"
+                    data-i18n-title="spacefill" title="空间填充"
+                    onclick="AnalyzePage.setRepresentation('spacefill')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>
+                </button>
+                <button class="viewer-btn" id="btn-licorice"
+                    data-i18n-title="licorice" title="线框"
+                    onclick="AnalyzePage.setRepresentation('licorice')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button class="viewer-btn" id="btn-unitcell"
+                    data-i18n-title="unitcell" title="晶胞"
+                    onclick="AnalyzePage.toggleUnitCell()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </button>
+                <button class="viewer-btn" id="btn-autorotate"
+                    data-i18n-title="autorotate" title="自动旋转"
+                    onclick="AnalyzePage.toggleAutoRotate()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <button class="viewer-btn" id="btn-reset"
+                    data-i18n-title="reset_view" title="重置视角"
+                    onclick="AnalyzePage.resetView()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                </button>
+            </div>
+            <div class="viewer-info" id="viewer-info-analyze" data-i18n="viewer_hint">
+                拖拽旋转 · 滚轮缩放 · 右键平移
+            </div>
+            <div class="loading-overlay hidden" id="loading-analyze">
+                <div class="spinner"></div>
+                <span data-i18n="analyzing">分析中...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Page: Generate Structure ===== -->
+    <div class="main-content page" id="page-generate">
+        <!-- Left Panel -->
+        <div class="panel-left">
+            <!-- Input Section -->
+            <div class="section">
+                <div class="section-title" data-i18n="nl_input">自然语言输入</div>
+                <textarea class="gen-input" id="gen-input"
+                    data-i18n-placeholder="gen_placeholder"
+                    placeholder="Si / SiO2 / Si/SiO2 heterojunction / Si nanoparticle"></textarea>
+                <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+                    <button class="btn btn-primary" id="btn-generate" onclick="GeneratePage.generate()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                        <span data-i18n="btn_generate">生成结构</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="GeneratePage.previewParse()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span data-i18n="btn_preview">预览解析</span>
+                    </button>
+                </div>
+                <div id="parse-preview" style="margin-top:0.5rem;"></div>
+            </div>
+
+            <!-- Quick Examples -->
+            <div class="section">
+                <div class="section-title" data-i18n="quick_examples">快速示例</div>
+                <div class="example-chips" id="gen-examples"></div>
+            </div>
+
+            <!-- Generate Results (shown after generation) -->
+            <div class="panel-content" id="generate-results" style="display:none;">
+                <!-- Generated Info -->
+                <div class="section">
+                    <div class="section-title" data-i18n="gen_results">生成结果</div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="gen_name">名称</div>
+                        <div class="result-value" id="gen-res-name">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="gen_natoms">原子数</div>
+                        <div class="result-value" id="gen-res-natoms">-</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label" data-i18n="gen_cell">晶胞参数</div>
+                        <div class="result-value" id="gen-res-lattice">-</div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="section">
+                    <div class="section-title" data-i18n="gen_analysis">分析结果</div>
+                    <div id="gen-res-description" style="font-size:0.85rem;color:#334155;line-height:1.5;">-</div>
+                </div>
+
+                <!-- Segmentation -->
+                <div class="section" id="gen-regions-section" style="display:none;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="section-title"><span data-i18n="structure_split">结构拆分</span> (<span id="gen-n-regions">0</span> <span data-i18n="region_count">个区域</span>)</div>
+                        <div style="display:flex;gap:0.5rem;">
+                            <button class="btn btn-secondary btn-sm" onclick="GeneratePage.viewFullStructure()" data-i18n-title="view_all" title="查看完整结构">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 12.5-8.58 3.91a2 2 0 0 1-1.66 0L3 12.29"/><path d="m22 17.5-8.58 3.91a2 2 0 0 1-1.66 0L3 17.29"/></svg>
+                                <span data-i18n="view_all">全部</span>
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="GeneratePage.downloadAllRegions()" data-i18n-title="download_all" title="下载所有区域">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                <span data-i18n="download_all">下载全部</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="gen-region-list"></div>
+                </div>
+
+                <!-- Actions -->
+                <div class="section">
+                    <button class="btn btn-secondary btn-sm" onclick="GeneratePage.downloadCIF()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        <span data-i18n="download_cif">下载完整结构 CIF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: 3D Viewer -->
+        <div class="panel-right">
+            <div id="viewport-generate"></div>
+            <div class="viewer-controls">
+                <button class="viewer-btn active" id="gen-btn-ball-stick"
+                    data-i18n-title="ball_stick" title="球棍模型"
+                    onclick="GeneratePage.setRepresentation('ball+stick')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.1" cy="12.1" r="1"/><path d="M20.2 20.2c2.04-2.03.83-9.35.83-9.35S7.87 9.01 6.94 8.57c-.82-.39-3.74-3.37-3.74-3.37"/><circle cx="3.6" cy="3.8" r="1.3"/></svg>
+                </button>
+                <button class="viewer-btn" id="gen-btn-spacefill"
+                    data-i18n-title="spacefill" title="空间填充"
+                    onclick="GeneratePage.setRepresentation('spacefill')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>
+                </button>
+                <button class="viewer-btn" id="gen-btn-licorice"
+                    data-i18n-title="licorice" title="线框"
+                    onclick="GeneratePage.setRepresentation('licorice')">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button class="viewer-btn" id="gen-btn-unitcell"
+                    data-i18n-title="unitcell" title="晶胞"
+                    onclick="GeneratePage.toggleUnitCell()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </button>
+                <button class="viewer-btn" id="gen-btn-autorotate"
+                    data-i18n-title="autorotate" title="自动旋转"
+                    onclick="GeneratePage.toggleAutoRotate()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <button class="viewer-btn" id="gen-btn-reset"
+                    data-i18n-title="reset_view" title="重置视角"
+                    onclick="GeneratePage.resetView()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                </button>
+            </div>
+            <div class="viewer-info" id="viewer-info-generate" data-i18n="viewer_hint">
+                拖拽旋转 · 滚轮缩放 · 右键平移
+            </div>
+            <div class="loading-overlay hidden" id="loading-generate">
+                <div class="spinner"></div>
+                <span data-i18n="generating">生成中...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/i18n.js" type="module"></script>
+    <script src="/static/js/viewer.js" type="module"></script>
+    <script src="/static/js/analyze.js" type="module"></script>
+    <script src="/static/js/generate.js" type="module"></script>
+    <script src="/static/js/app.js" type="module"></script>
+
+</body>
+</html>

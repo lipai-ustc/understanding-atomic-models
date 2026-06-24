@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated structures
+Generated/*
+Heterojunctions/*
+
+# Data files (large)
+*.cif
+*.mcif
+*.poscar
+*.vasp
+*.pdb
+
+# Node
+node_modules/
+
+# Debug scripts
+debug_seg_minimal.py
+debug_segmentation.py
