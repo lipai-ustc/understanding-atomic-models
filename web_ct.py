@@ -27,6 +27,8 @@ from structure_segmenter import segment_and_describe
 from structure_library import StructureLibrary
 from nl_parser import parse_natural_language
 from region_extractor import extract_region, region_to_cif_string
+from json_spec_parser import parse_json_spec
+from assembly_engine import assemble as assemble_from_spec
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP], title='Atomic Structure Viewer', suppress_callback_exceptions=True)
 _library = None
@@ -125,7 +127,7 @@ CSS = """<style>
 .viewer-box{flex:1;min-height:0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#fff;height:calc(100vh - 70px)}
 </style>"""
 
-app.index_string = '<!DOCTYPE html>\n<html>\n<head>{%metas%}<title>{%title%}</title>{%favicon%}\n{%css%}\n'+CSS+'\n<script>document.addEventListener("DOMContentLoaded",function(){var s=document.getElementById("download-data");if(!s)return;new MutationObserver(function(){try{var d=JSON.parse(s.getAttribute("data-value")||"{}");if(!d||!d.cif)return;var b=new Blob([d.cif],{type:"text/plain"});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=d.filename;a.click();URL.revokeObjectURL(u)}catch(e){}}).observe(s,{attributes:true,attributeFilter:["data-value"]})});</script>\n</head>\n<body>{%app_entry%}\n<footer>{%config%}{%scripts%}{%renderer%}</footer>\n</body>\n</html>'
+app.index_string = '<!DOCTYPE html>\n<html>\n<head>{%metas%}<title>{%title%}</title>{%favicon%}\n{%css%}\n'+CSS+'\n</head>\n<body>{%app_entry%}\n<footer>{%config%}{%scripts%}{%renderer%}</footer>\n</body>\n</html>'
 
 # ===== HELPERS =====
 _viewer_cache = {}
@@ -218,6 +220,16 @@ app.layout = html.Div([
             html.Div(id='panel-generate', style={'display':'none'}, children=[
                 html.Div(className="fw-semibold mb-1 mt-2", id="nl-input-label", children=L('nl_input')),
                 dbc.Textarea(id='gen-input', rows=3, placeholder="Si / SiO2 / Si/SiO2 heterojunction / Si nanoparticle"),
+                html.Div(className="mt-1", children=[
+                    html.A("📥 Download Prompt for JSON",
+                           href="/static/PROMPT_FOR_JSON.md",
+                           download="PROMPT_FOR_JSON.md",
+                           style={'color':'#3b82f6','textDecoration':'none','fontSize':'0.8rem',
+                                  'border':'1px solid #3b82f6','borderRadius':'4px','padding':'4px 10px',
+                                  'display':'inline-block'}),
+                    html.Small(" → paste to any LLM → get JSON → paste below to generate",
+                           style={'color':'#94a3b8','fontSize':'0.8rem'}),
+                ]),
                 dbc.Button(html.Span(L('btn_generate'),id="btn-gen-label"), id='btn-generate', color="primary", className="mt-2 me-2"),
                 dbc.Button(html.Span(L('btn_preview'),id="btn-preview-label"), id='btn-preview', color="secondary", outline=True, className="mt-2"),
                 html.Div(id='gen-status', className="mt-2 small"),
@@ -252,9 +264,9 @@ app.layout = html.Div([
     dcc.Store(id='session-name', storage_type='memory'),
     dcc.Store(id='region-data', storage_type='memory'),
     dcc.Store(id='current-region', data=-1, storage_type='memory'),
-    dcc.Store(id='download-data', storage_type='memory'),
     dcc.Store(id='current-lang', data='zh', storage_type='session'),
     dcc.Store(id='gen-result-data', storage_type='memory'),
+    dcc.Download(id='download-cif'),
 ])
 
 # ===== CALLBACKS =====
@@ -478,26 +490,44 @@ def highlight_active(cr,cids):
 
 # --- Download ---
 @callback(
-    Output('download-data','data'),
+    Output('download-cif', 'data'),
     Input({'type':'btn-dl-region','index':ALL},'n_clicks'),
-    State('current-structure','data'),State('region-data','data'),prevent_initial_call=True,
+    State('current-structure','data'),State('region-data','data'),
+    prevent_initial_call=True,
 )
-def download_region(rcs,sd,rdj):
-    ctx=dash.callback_context
-    if not ctx.triggered or sd is None: return no_update
-    st=_structure_from_compact(sd)
+def download_region(rcs, sd, rdj):
+    ctx = dash.callback_context
+    if not ctx.triggered or sd is None:
+        return no_update
+
+    # When DOM changes (new buttons appear), ALL callbacks fire even without clicks.
+    # Detect real clicks: at least one n_clicks must be > 0.
+    if not rcs or all(v is None or v == 0 for v in rcs):
+        return no_update
+
+    # Find which button was actually clicked
     try:
-        idx=json.loads(ctx.triggered[0]['prop_id'].split('.')[0])['index']
-        if idx==-1:
-            cs=region_to_cif_string(st,name=st.composition.reduced_formula)
-            return {'cif':cs,'filename':f"{st.composition.reduced_formula}_full.cif"}
-        rd=json.loads(rdj or '[]')
-        if idx<len(rd) and rd[idx].get('indices'):
-            ex=extract_region(st,rd[idx]['indices'])
+        trig = ctx.triggered[0]
+        trig_id = json.loads(trig['prop_id'].split('.')[0])
+        idx = trig_id['index']
+        if idx >= len(rcs) or rcs[idx] is None or rcs[idx] == 0:
+            return no_update
+    except Exception:
+        return no_update
+
+    st = _structure_from_compact(sd)
+    try:
+        if idx == -1:
+            cs = region_to_cif_string(st, name=st.composition.reduced_formula)
+            return dcc.send_string(cs, filename=f"{st.composition.reduced_formula}_full.cif")
+        rd = json.loads(rdj or '[]')
+        if idx < len(rd) and rd[idx].get('indices'):
+            ex = extract_region(st, rd[idx]['indices'])
             if ex:
-                cs=region_to_cif_string(ex,name=rd[idx]['compound'])
-                return {'cif':cs,'filename':f"{rd[idx]['compound']}.cif"}
-    except: pass
+                cs = region_to_cif_string(ex, name=rd[idx]['compound'])
+                return dcc.send_string(cs, filename=f"{rd[idx]['compound']}.cif")
+    except:
+        pass
     return no_update
 
 # --- Generate ---
@@ -510,12 +540,36 @@ def download_region(rcs,sd,rdj):
 def generate_structure(n,text,lang):
     l=lang or 'zh'
     if not text or not text.strip(): return _(l,'input_required'),no_update,no_update,no_update,no_update
-    try:
-        parsed=parse_natural_language(text.strip())
-    except Exception as e:
-        return _(l,'parse_failed')+f": {e}",no_update,no_update,no_update,no_update
-    if parsed.spec_type=='unknown':
-        return html.Span([_(l,'no_parse')+": ",parsed.description],style={'color':'#ef4444'}),no_update,no_update,no_update,no_update
+
+    text = text.strip()
+
+    # ---- JSON path: use assembly engine ----
+    if text.startswith('{'):
+        try:
+            import json
+            data = json.loads(text)
+            spec = parse_json_spec(data)
+            st = assemble_from_spec(spec)
+        except json.JSONDecodeError as e:
+            return html.Span(f"JSON parse error: {e}",style={'color':'#ef4444'}),no_update,no_update,no_update,no_update
+        except Exception as e:
+            import traceback;traceback.print_exc()
+            return html.Span(_(l,'gen_failed')+f": {e}",style={'color':'#ef4444'}),no_update,no_update,no_update,no_update
+
+        nm = spec.name
+        try:
+            ls = f"a={st.lattice.a:.2f} b={st.lattice.b:.2f} c={st.lattice.c:.2f}"
+        except:
+            ls = "-"
+        gen_data = {'name':nm,'n_atoms':len(st),'lattice':ls,'formula':str(st.composition.reduced_formula),'desc':spec.description or nm}
+        return (html.Span(_(l,'gen_success_fmt',desc=spec.description or nm),style={'color':'#22c55e'}),{'display':'block'},
+                gen_data,
+                _structure_to_compact(st),{'name':nm,'n_atoms':len(st),'formula':str(st.composition.reduced_formula)})
+
+    # ---- NL path: use existing parser ----
+    try: parsed=parse_natural_language(text)
+    except Exception as e: return _(l,'parse_failed')+f": {e}",no_update,no_update,no_update,no_update
+    if parsed.spec_type=='unknown': return html.Span([_(l,'no_parse')+": ",parsed.description],style={'color':'#ef4444'}),no_update,no_update,no_update,no_update
     try:
         sd=parsed.specs[0] if parsed.specs else None
         if not sd: return _(l,'gen_no_spec'),no_update,no_update,no_update,no_update
@@ -523,8 +577,7 @@ def generate_structure(n,text,lang):
         if stype=='crystal':
             spec=CrystalSpec(composition=ss.get('composition','Si'),prototype=ss.get('prototype'),supercell=tuple(ss.get('supercell',[1,1,1])))
             st=generate_crystal(spec)
-        elif stype=='amorphous':
-            st=generate_amorphous(AmorphousSpec(composition=ss.get('composition','SiO2')),library=get_library())
+        elif stype=='amorphous': st=generate_amorphous(AmorphousSpec(composition=ss.get('composition','SiO2')),library=get_library())
         elif stype=='heterojunction':
             ms=[]
             for m in sd.get('materials',[]):
@@ -538,10 +591,8 @@ def generate_structure(n,text,lang):
             spec=NanostructureSpec(core=CrystalSpec(composition=cd.get('composition','Si')),shape=sd.get('shape','sphere'),dimensions=sd.get('dimensions',{}))
             r=generate_nanostructure(spec);st=r['structure']
         elif stype=='sheet':
-            spec=SheetSpec(composition=ss.get('composition','C'),prototype=ss.get('prototype'))
-            r=generate_sheet(spec);st=r['structure']
-        else:
-            return _(l,'gen_unsupported').format(t=stype),no_update,no_update,no_update,no_update
+            spec=SheetSpec(composition=ss.get('composition','C'),prototype=ss.get('prototype'));r=generate_sheet(spec);st=r['structure']
+        else: return _(l,'gen_unsupported').format(t=stype),no_update,no_update,no_update,no_update
     except Exception as e:
         import traceback;traceback.print_exc()
         return html.Span(_(l,'gen_failed')+f": {e}",style={'color':'#ef4444'}),no_update,no_update,no_update,no_update
@@ -574,15 +625,16 @@ def render_gen_results(data,lang):
     State('current-lang','data'),
     prevent_initial_call=True,
 )
+
 def preview_parse(n, text, lang):
-    l=lang or 'zh'
-    if not text or not text.strip(): return _(l,'input_required')
+    l=lang or "zh"
+    if not text or not text.strip(): return _(l,"input_required")
     try:
         p=parse_natural_language(text.strip())
-        return html.Span(_(l,'parse_preview_fmt',spec=p.spec_type,desc=p.description,conf=p.confidence))
-    except Exception as e: return _(l,'parse_failed')+f": {e}"
+        return html.Span(_(l,"parse_preview_fmt",spec=p.spec_type,desc=p.description,conf=p.confidence))
+    except Exception as e: return _(l,"parse_failed")+f": {e}"
 
-if __name__=='__main__':
-    import warnings;warnings.filterwarnings('ignore')
+if __name__=="__main__":
+    import warnings;warnings.filterwarnings("ignore")
     print("="*50);print("Crystal Toolkit Viewer");print("http://localhost:8050");print("="*50)
     get_library();ctc.register_crystal_toolkit(app=app,layout=app.layout);app.run(debug=True,port=8050)
