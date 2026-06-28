@@ -101,36 +101,65 @@ Workflow: `PROMPT_FOR_JSON.md` → any LLM → JSON spec → `assembly_engine.py
 | Module | What it does |
 |--------|-------------|
 | `nl_parser.py` | Rule-based natural language parser (quick single-composition requests) |
-| `json_spec_parser.py` | Parse and validate JSON generation specs, fill defaults |
-| `assembly_engine.py` | Assemble 3D structure: supercell + trim, z-stacking, orientation, conflict resolution |
-| `structure_library.py` | Index 300+ CIF structures, query by composition/type/keyword |
+| `json_spec_parser.py` | Parse and validate JSON generation specs (3D spatial + old z-stack), fill defaults |
+| `assembly_engine.py` | Assemble 3D structure: shape clipping, relative placement, conflict resolution |
+| `fullerene_builder.py` | buckygen + spectral embedding → perfect sp² fullerenes and CNT caps |
+| `structure_library.py` | Index 10,000+ CIF structures (Zenodo amorphous + Barnes fullerenes + MS-Structures) |
 | `structure_generator.py` | Generate crystals (15 prototypes), amorphous (library), heterojunctions, nanostructures |
 | `api.py` | Unified API: `understand(lang='zh'/'en')` and `generate()` |
 
-### JSON Spec Format
+### JSON Spec Format (3D Spatial Partitioning)
 
-The complete generation spec is a fixed JSON schema:
+The new format uses shape-based regions in a 3D box. Old z-stack format (`thickness`/`gap_above`) is auto-converted.
 
 ```json
 {
   "name": "string",
-  "box": { "xy": [number, number], "vacuum": number, "delete_conflicts": bool, "conflict_cutoff": number, "conflict_preference": "amorphous|crystal" },
+  "box": { "size": [Lx, Ly, Lz], "delete_conflicts": bool, "conflict_cutoff": 0.6, "conflict_preference": "amorphous" },
   "regions": [
-    { "id": "string", "type": "crystal|amorphous", "composition": "formula", "thickness": number, "gap_above": number,
-      "prototype": "string|null", "supercell": [int,int,int]|null, "orientation": [h,k,l]|null }
+    {
+      "id": "string",
+      "shape": { "type": "slab|cylinder|sphere|shell|tube|cap", ... },
+      "material": { "type": "crystal|amorphous|sp2_carbon", "composition": "formula", ... },
+      "placement": { "relative_to": "region_id", "on_surface": true, "offset": [0, 0, 0] }
+    }
   ]
 }
 ```
 
-Regions stack bottom-to-top along z. Each region is generated in local coords (supercell + trim to xy-box + trim to thickness), then translated to global z position. Conflicts at interfaces are resolved by deleting amorphous atoms.
+Each region = a 3D shape filled with material. Regions partition the box volume; unfilled space is vacuum.
+`placement` (optional) positions a region relative to another region's surface — e.g. CNT on top of a Pt cluster.
 
-### Supported Crystal Prototypes
+### Supported Shapes
 
-fcc, bcc, hcp, diamond, graphite, rock_salt, zincblende, wurtzite, fluorite, cesium_chloride, perovskite, corundum, rutile, spinel, baddeleyite
+| Shape | Description |
+|-------|-------------|
+| `slab` | Planar layer, fills xy within z_range |
+| `cylinder` | Solid axial rod |
+| `sphere` | Solid sphere / nanoparticle |
+| `shell` | Hollow concentric annulus (cylinder or sphere base) |
+| `tube` | Hollow cylindrical shell (interior vacuum, for CNTs) |
+| `cap` | Hemisphere cap (matches CNT chirality for seamless junctions) |
 
-### Nanostructure Shapes
+### Supported Materials
 
-Sphere (nanoparticle), cylinder (nanowire), slab (thin film), with optional concentric shells
+| Type | Description |
+|------|-------------|
+| `crystal` | 15 prototypes (fcc, bcc, hcp, diamond, rock_salt, zincblende, wurtzite, etc.) |
+| `amorphous` | 10,000+ structures from Zenodo + built-in library |
+| `sp2_carbon` | CNT (`form: nanotube`, chirality [n,m]) or fullerene cap (`form: fullerene_cap`) |
+
+### Nanostructure Examples
+
+**CNT on Pt cluster** (tube + relative placement):
+```json
+{"name":"Pt_CNT","box":{"size":[40,40,80]},"regions":[
+  {"id":"pt","shape":{"type":"sphere","center":[20,20,20],"radius":10},"material":{"type":"amorphous","composition":"Pt"}},
+  {"id":"cnt","shape":{"type":"tube","axis":"z","radius":8,"z_range":[32,62],"wall_thickness":2.0},"material":{"type":"sp2_carbon","composition":"C","form":"nanotube","chirality":[12,12]},"placement":{"relative_to":"pt","on_surface":true,"offset":[0,0,2.0]}}
+]}
+```
+
+**GAA nanowire** (cylinder + shells): see `PROMPT_FOR_JSON.md` for the full prompt with 13 examples.
 
 ## Internationalization
 
@@ -161,13 +190,20 @@ crystal-toolkit>=2024
 ## Project Structure
 
 ```
-src/                 - Python source code (20 modules)
-templates/           - HTML template (NGL Viewer version)
-static/              - JS/CSS (i18n module, NGL viewer, Crystal viewer, PROMPT_FOR_JSON.md download)
-PROMPT_FOR_JSON.md  - Self-contained prompt for LLM-driven JSON generation
-CIF/CIF/             - 33 curated test structures
-MS-Structures/       - 200+ structures from Materials Studio
-Heterojunctions/     - Built test heterojunctions
-web_ct.py            - Dash Crystal Toolkit web app (main entry)
-verify.py            - One-click syntax/truncation check for all Python files
+src/                     - Python source code (25+ modules)
+templates/               - HTML template (NGL Viewer version)
+static/                  - JS/CSS (i18n module, NGL viewer, PROMPT_FOR_JSON.md download)
+PROMPT_FOR_JSON.md       - Self-contained prompt for LLM-driven JSON generation (13 examples)
+CIF/CIF/                 - 33 curated test structures
+MS-Structures/           - 200+ structures from Materials Studio
+MS-Structures/Amorphous-Zenodo/  - 10,000 multi-component amorphous oxides
+MS-Structures/Fullerenes/        - 7,461 fullerene CIFs (C20-C720)
+melt-quench/             - Amorphous generation via Allegro ML potential MD
+Heterojunctions/         - Built test heterojunctions
+Generated/               - Output directory (gitignored)
+web_ct.py                - Dash Crystal Toolkit web app (main entry)
+verify.py                - One-click syntax/truncation check for all Python files
+test_generation.py       - End-to-end test: JSON → assembly → verify (16 test cases)
+test_cases.json          - Test case definitions
+fullerene_from_buckygen.py  - Standalone fullerene builder (buckygen + spectral embedding)
 ```

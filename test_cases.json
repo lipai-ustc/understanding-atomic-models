@@ -1,0 +1,1135 @@
+[
+  {
+    "name": "Case1_Si_crystal",
+    "desc": "Simple silicon crystal, 20A thick",
+    "input": {
+      "name": "Si",
+      "description": "Si crystal",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si",
+          "type": "crystal",
+          "composition": "Si",
+          "prototype": "diamond",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 20,
+          "gap_above": 0
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        1
+      ],
+      [
+        "z_max <",
+        25
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_Hf",
+        false
+      ]
+    ]
+  },
+  {
+    "name": "Case2_aSiO2",
+    "desc": "Amorphous SiO2, 15A thick",
+    "input": {
+      "name": "aSiO2",
+      "description": "Amorphous SiO2",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "sio2",
+          "type": "amorphous",
+          "composition": "SiO2",
+          "source": "library",
+          "thickness": 15,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        1
+      ],
+      [
+        "z_max <",
+        20
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ],
+      [
+        "n_atoms >",
+        10
+      ]
+    ]
+  },
+  {
+    "name": "Case3_Si_SiO2",
+    "desc": "Si(001) / a-SiO2 heterojunction, no gap",
+    "input": {
+      "name": "Si_aSiO2",
+      "description": "Si / a-SiO2 heterojunction",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si",
+          "type": "crystal",
+          "composition": "Si",
+          "prototype": "diamond",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 20,
+          "gap_above": 0
+        },
+        {
+          "id": "sio2",
+          "type": "amorphous",
+          "composition": "SiO2",
+          "source": "library",
+          "thickness": 15,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        2
+      ],
+      [
+        "z_max >",
+        30
+      ],
+      [
+        "z_max <",
+        60
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "Case4_TiN_HfO2",
+    "desc": "TiN(100)/a-HfO2 with 2A gap",
+    "input": {
+      "name": "TiN_aHfO2",
+      "description": "TiN(100)/a-HfO2 with 2A gap",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "tin",
+          "type": "crystal",
+          "composition": "TiN",
+          "prototype": "rock_salt",
+          "supercell": null,
+          "orientation": [
+            1,
+            0,
+            0
+          ],
+          "thickness": 15,
+          "gap_above": 2
+        },
+        {
+          "id": "hfo2",
+          "type": "amorphous",
+          "composition": "HfO2",
+          "source": "library",
+          "thickness": 25,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        2
+      ],
+      [
+        "z_max >",
+        38
+      ],
+      [
+        "z_max <",
+        65
+      ],
+      [
+        "has_Ti",
+        true
+      ],
+      [
+        "has_Hf",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ],
+      [
+        "has_N",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "Case5_Si_SiO2_HfO2",
+    "desc": "Triple layer: Si / SiO2 / HfO2",
+    "input": {
+      "name": "Si_SiO2_HfO2",
+      "description": "Si/SiO2/HfO2 stack",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si",
+          "type": "crystal",
+          "composition": "Si",
+          "prototype": "diamond",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 20,
+          "gap_above": 0
+        },
+        {
+          "id": "sio2",
+          "type": "amorphous",
+          "composition": "SiO2",
+          "source": "library",
+          "thickness": 10,
+          "gap_above": 0,
+          "density_override": null
+        },
+        {
+          "id": "hfo2",
+          "type": "amorphous",
+          "composition": "HfO2",
+          "source": "library",
+          "thickness": 20,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        3
+      ],
+      [
+        "z_max >",
+        45
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_Hf",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "Case6_nm_units",
+    "desc": "10nm Si + 2nm SiO2 (unit conversion: 10nm=100A, 2nm=20A)",
+    "input": {
+      "name": "Si_SiO2",
+      "description": "10nm Si + 2nm SiO2",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si",
+          "type": "crystal",
+          "composition": "Si",
+          "prototype": "diamond",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 100,
+          "gap_above": 0
+        },
+        {
+          "id": "sio2",
+          "type": "amorphous",
+          "composition": "SiO2",
+          "source": "library",
+          "thickness": 20,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        2
+      ],
+      [
+        "z_max >",
+        100
+      ],
+      [
+        "z_max <",
+        150
+      ],
+      [
+        "n_atoms >",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "Case7_Ge_BN_C_graphite",
+    "desc": "Ge / h-BN / graphite-C (three-layer, BN and C as graphite-type)",
+    "input": {
+      "name": "Ge_BN_C",
+      "description": "Ge(001)/h-BN/graphite",
+      "box": {
+        "xy": [
+          20,
+          20
+        ],
+        "vacuum": 20,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "ge",
+          "type": "crystal",
+          "composition": "Ge",
+          "prototype": "diamond",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 20,
+          "gap_above": 0
+        },
+        {
+          "id": "bn",
+          "type": "crystal",
+          "composition": "BN",
+          "prototype": "graphite",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 5,
+          "gap_above": 0
+        },
+        {
+          "id": "c",
+          "type": "crystal",
+          "composition": "C",
+          "prototype": "graphite",
+          "supercell": null,
+          "orientation": [
+            0,
+            0,
+            1
+          ],
+          "thickness": 5,
+          "gap_above": 0
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        3
+      ],
+      [
+        "has_Ge",
+        true
+      ],
+      [
+        "has_B",
+        true
+      ],
+      [
+        "has_N",
+        true
+      ],
+      [
+        "has_C",
+        true
+      ],
+      [
+        "z_max >",
+        25
+      ]
+    ]
+  },
+  {
+    "name": "Case8_GaAs_Al2O3",
+    "desc": "GaAs / Al2O3 heterojunction",
+    "input": {
+      "name": "GaAs_Al2O3",
+      "description": "GaAs/Al2O3 heterojunction",
+      "box": {
+        "xy": [
+          15,
+          15
+        ],
+        "vacuum": 15,
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "gaas",
+          "type": "crystal",
+          "composition": "GaAs",
+          "prototype": "zincblende",
+          "supercell": null,
+          "orientation": [
+            1,
+            1,
+            0
+          ],
+          "thickness": 20,
+          "gap_above": 0
+        },
+        {
+          "id": "al2o3",
+          "type": "amorphous",
+          "composition": "Al2O3",
+          "source": "library",
+          "thickness": 15,
+          "gap_above": 0,
+          "density_override": null
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        2
+      ],
+      [
+        "has_Ga",
+        true
+      ],
+      [
+        "has_As",
+        true
+      ],
+      [
+        "has_Al",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "Case9_Si_cylinder",
+    "desc": "Si nanowire, cylinder shape",
+    "input": {
+      "name": "Si_nanowire",
+      "description": "Si nanowire",
+      "box": {
+        "size": [
+          20,
+          20,
+          30
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si_channel",
+          "shape": {
+            "type": "cylinder",
+            "axis": "z",
+            "center": [
+              10,
+              10
+            ],
+            "radius": 4,
+            "z_range": [
+              5,
+              25
+            ]
+          },
+          "material": {
+            "type": "crystal",
+            "composition": "Si",
+            "orientation": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        1
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "n_atoms >",
+        50
+      ],
+      [
+        "z_min >",
+        4
+      ],
+      [
+        "z_max <",
+        26
+      ]
+    ]
+  },
+  {
+    "name": "Case10_Si_sphere",
+    "desc": "Si nanoparticle, sphere shape",
+    "input": {
+      "name": "Si_nanoparticle",
+      "description": "Si nanoparticle",
+      "box": {
+        "size": [
+          20,
+          20,
+          20
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si_core",
+          "shape": {
+            "type": "sphere",
+            "center": [
+              10,
+              10,
+              10
+            ],
+            "radius": 5
+          },
+          "material": {
+            "type": "crystal",
+            "composition": "Si",
+            "orientation": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        1
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "n_atoms >",
+        20
+      ],
+      [
+        "radial_check",
+        [
+          10,
+          10,
+          10,
+          5
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "Case11_GAA_nanowire",
+    "desc": "GAA nanowire: Si core, SiO2 shell, HfO2 shell",
+    "input": {
+      "name": "GAA_nanowire",
+      "description": "GAA nanowire",
+      "box": {
+        "size": [
+          30,
+          30,
+          40
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "channel",
+          "shape": {
+            "type": "cylinder",
+            "axis": "z",
+            "center": [
+              15,
+              15
+            ],
+            "radius": 4,
+            "z_range": [
+              5,
+              35
+            ]
+          },
+          "material": {
+            "type": "crystal",
+            "composition": "Si",
+            "orientation": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "id": "gate_oxide",
+          "shape": {
+            "type": "shell",
+            "base": "cylinder",
+            "axis": "z",
+            "center": [
+              15,
+              15
+            ],
+            "inner_radius": 4,
+            "outer_radius": 6,
+            "z_range": [
+              3,
+              37
+            ]
+          },
+          "material": {
+            "type": "amorphous",
+            "composition": "SiO2"
+          }
+        },
+        {
+          "id": "high_k",
+          "shape": {
+            "type": "shell",
+            "base": "cylinder",
+            "axis": "z",
+            "center": [
+              15,
+              15
+            ],
+            "inner_radius": 6,
+            "outer_radius": 8,
+            "z_range": [
+              3,
+              37
+            ]
+          },
+          "material": {
+            "type": "amorphous",
+            "composition": "HfO2"
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        3
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ],
+      [
+        "has_Hf",
+        true
+      ],
+      [
+        "n_atoms >",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "Case12_Si_SiO2_planar_new",
+    "desc": "Si / SiO2 planar (new 3D format)",
+    "input": {
+      "name": "Si_SiO2",
+      "description": "Si/SiO2 planar (new format)",
+      "box": {
+        "size": [
+          15,
+          15,
+          50
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "si",
+          "shape": {
+            "type": "slab",
+            "z_range": [
+              0,
+              20
+            ]
+          },
+          "material": {
+            "type": "crystal",
+            "composition": "Si",
+            "orientation": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "id": "sio2",
+          "shape": {
+            "type": "slab",
+            "z_range": [
+              20,
+              35
+            ]
+          },
+          "material": {
+            "type": "amorphous",
+            "composition": "SiO2"
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "n_regions",
+        2
+      ],
+      [
+        "has_Si",
+        true
+      ],
+      [
+        "has_O",
+        true
+      ],
+      [
+        "z_max >",
+        30
+      ]
+    ]
+  },
+  {
+    "name": "Case13_CNT_tube",
+    "desc": "Carbon nanotube (tube shape, sp2_carbon material)",
+    "input": {
+      "name": "CNT",
+      "description": "CNT tube",
+      "box": {
+        "size": [
+          40,
+          40,
+          60
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "cnt",
+          "shape": {
+            "type": "tube",
+            "axis": "z",
+            "center": [
+              20,
+              20
+            ],
+            "radius": 8,
+            "z_range": [
+              10,
+              50
+            ],
+            "wall_thickness": 2.0
+          },
+          "material": {
+            "type": "sp2_carbon",
+            "composition": "C",
+            "form": "nanotube",
+            "chirality": [
+              12,
+              12
+            ]
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "has_C",
+        true
+      ],
+      [
+        "n_atoms >",
+        100
+      ],
+      [
+        "z_min >",
+        8
+      ],
+      [
+        "z_max <",
+        52
+      ],
+      [
+        "has_Si",
+        false
+      ]
+    ]
+  },
+  {
+    "name": "Case14_CNT_with_cap",
+    "desc": "CNT tube with hemisphere cap",
+    "input": {
+      "name": "CNT_capped",
+      "description": "CNT with cap",
+      "box": {
+        "size": [
+          40,
+          40,
+          60
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "cnt",
+          "shape": {
+            "type": "tube",
+            "axis": "z",
+            "center": [
+              20,
+              20
+            ],
+            "radius": 8,
+            "z_range": [
+              30,
+              55
+            ],
+            "wall_thickness": 2.0
+          },
+          "material": {
+            "type": "sp2_carbon",
+            "composition": "C",
+            "form": "nanotube",
+            "chirality": [
+              12,
+              12
+            ]
+          }
+        },
+        {
+          "id": "cap",
+          "shape": {
+            "type": "cap",
+            "base_center": [
+              20,
+              20
+            ],
+            "base_z": 55,
+            "radius": 8,
+            "direction": "+z",
+            "chirality": [
+              12,
+              12
+            ]
+          },
+          "material": {
+            "type": "sp2_carbon",
+            "composition": "C",
+            "form": "fullerene_cap"
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "has_C",
+        true
+      ],
+      [
+        "n_atoms >",
+        200
+      ],
+      [
+        "z_max >",
+        55
+      ]
+    ]
+  },
+  {
+    "name": "Case15_Pt_cluster",
+    "desc": "Amorphous Pt nanoparticle (sphere)",
+    "input": {
+      "name": "Pt_cluster",
+      "description": "Amorphous Pt cluster",
+      "box": {
+        "size": [
+          40,
+          40,
+          40
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "pt",
+          "shape": {
+            "type": "sphere",
+            "center": [
+              20,
+              20,
+              20
+            ],
+            "radius": 10
+          },
+          "material": {
+            "type": "amorphous",
+            "composition": "Pt"
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "has_Pt",
+        true
+      ],
+      [
+        "n_atoms >",
+        50
+      ],
+      [
+        "radial_check",
+        [
+          20,
+          20,
+          20,
+          10
+        ]
+      ],
+      [
+        "has_C",
+        false
+      ]
+    ]
+  },
+  {
+    "name": "Case16_CNT_on_Pt",
+    "desc": "CNT grown on amorphous Pt cluster with relative placement",
+    "input": {
+      "name": "Pt_CNT",
+      "description": "CNT on Pt cluster",
+      "box": {
+        "size": [
+          40,
+          40,
+          80
+        ],
+        "delete_conflicts": true,
+        "conflict_cutoff": 0.6,
+        "conflict_preference": "amorphous"
+      },
+      "regions": [
+        {
+          "id": "pt_cluster",
+          "shape": {
+            "type": "sphere",
+            "center": [
+              20,
+              20,
+              20
+            ],
+            "radius": 10
+          },
+          "material": {
+            "type": "amorphous",
+            "composition": "Pt"
+          }
+        },
+        {
+          "id": "cnt",
+          "shape": {
+            "type": "tube",
+            "axis": "z",
+            "radius": 8,
+            "z_range": [
+              32,
+              62
+            ],
+            "wall_thickness": 2.0
+          },
+          "material": {
+            "type": "sp2_carbon",
+            "composition": "C",
+            "form": "nanotube",
+            "chirality": [
+              12,
+              12
+            ]
+          },
+          "placement": {
+            "relative_to": "pt_cluster",
+            "on_surface": true,
+            "anchor": "bottom",
+            "offset": [
+              0,
+              0,
+              2.0
+            ]
+          }
+        }
+      ]
+    },
+    "checks": [
+      [
+        "has_Pt",
+        true
+      ],
+      [
+        "has_C",
+        true
+      ],
+      [
+        "n_atoms >",
+        300
+      ],
+      [
+        "z_max >",
+        55
+      ]
+    ]
+  }
+]

@@ -67,6 +67,16 @@ PROTOTYPES = {
         'lattice_ratio': [1, 1, 2.73, 90, 90, 120],
         'description': 'Graphite (C-type)',
     },
+    'h-BN_binary': {
+        'spacegroup': 194,
+        'symbol': 'P63/mmc',
+        'sites': [
+            {'element': 0, 'position': [1/3, 2/3, 0]},
+            {'element': 1, 'position': [2/3, 1/3, 1/2]},
+        ],
+        'lattice_ratio': [1, 1, 2.73, 90, 90, 120],
+        'description': 'Hexagonal BN (graphite-type)',
+    },
 
     # -- Binary compounds --
     'rock_salt': {
@@ -305,6 +315,8 @@ DEFAULT_LATTICE_PARAMS = {
     ('MgAl2O4', 'spinel'): 8.080,
     ('HfO2', 'baddeleyite'): 5.116,
     ('ZrO2', 'baddeleyite'): 5.150,
+    ('BN', 'h-BN_binary'): 2.504,
+    ('C', 'graphite'): 2.460,
 }
 
 # Map composition -> default prototype
@@ -323,6 +335,7 @@ COMPOSITION_PROTOTYPE = {
     'Al2O3': 'corundum', 'Fe2O3': 'corundum',
     'TiO2': 'rutile', 'SnO2': 'rutile',
     'MgAl2O4': 'spinel',
+    'BN': 'graphite',
 }
 
 
